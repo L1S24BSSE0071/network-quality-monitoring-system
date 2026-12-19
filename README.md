@@ -25,7 +25,7 @@ Only your own systems and publicly available websites should be monitored. Every
 
 ## Requirements
 
-- Python 3.10 or later
+- Python 3.11 or later
 - Git
 
 ## Installation
