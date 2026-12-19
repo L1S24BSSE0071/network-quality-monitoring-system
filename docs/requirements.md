@@ -106,7 +106,7 @@ Priority follows the project plan: **M** = Must have, **S** = Should have, **O**
 | NFR-02 | Reliability | A failing or unreachable target must never stop checks on other targets. |
 | NFR-03 | Accuracy | Measured latency covers the request and response only, not local set-up work. |
 | NFR-04 | Usability | Error messages state which field is wrong and why. |
-| NFR-05 | Portability | Runs on Windows, Linux and macOS with Python 3.10 or later and no database server to install. |
+| NFR-05 | Portability | Runs on Windows, Linux and macOS with Python 3.11 or later and no database server to install. |
 | NFR-06 | Maintainability | Code is split into database, models, schemas, checker and routers; names are meaningful; configuration is in one place. |
 | NFR-07 | Documentation | The API is documented automatically at `/docs`; a README explains installation and use. |
 | NFR-08 | Security and ethics | Only manually added own or public targets are checked (see 3.3). |
