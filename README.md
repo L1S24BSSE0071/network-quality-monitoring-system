@@ -1,5 +1,9 @@
 # Network Quality Monitoring System
 
+[![CI](https://github.com/L1S24BSSE0071/network-quality-monitoring-system/actions/workflows/ci.yml/badge.svg)](https://github.com/L1S24BSSE0071/network-quality-monitoring-system/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 A small monitoring system that checks whether chosen websites and servers are reachable, records how fast they respond, and raises warning, critical and recovery events when configurable thresholds are crossed. Built with Python, FastAPI and SQLite.
 
 > **Status: complete.** Automatic HTTP and ping checks, threshold alerting with an event log, a browser dashboard (target management, status filter, latency history chart, alert banner, CSV export), and a full test suite (212 tests).
@@ -31,8 +35,8 @@ Only your own systems and publicly available websites should be monitored. Every
 ## Installation
 
 ```powershell
-git clone https://github.com/L1S24BSSE0071/Network-Quality-Monitoring-System.git
-cd Network-Quality-Monitoring-System
+git clone https://github.com/L1S24BSSE0071/network-quality-monitoring-system.git
+cd network-quality-monitoring-system
 
 # Create and activate a virtual environment
 python -m venv .venv
@@ -177,3 +181,7 @@ requirements.txt   Pinned dependencies
 - The latency chart is drawn with plain canvas (no chart library), so it stays dependency-free and works offline.
 - A refused connection can take about 3 seconds to report on Windows because the operating system retries.
 - SQLite is intended for a prototype, not heavy production load.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

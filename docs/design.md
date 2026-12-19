@@ -39,10 +39,10 @@ flowchart LR
 | API | `app/main.py`, `app/routers/targets.py` | Target CRUD, manual check, history, event log, uptime summaries, readable validation errors | Built (Weeks 1-2) |
 | Data layer | `app/database.py`, `app/models.py` | SQLite connection and ORM tables | Built (Week 1) |
 | Validation | `app/schemas.py`, `app/errors.py` | Input rules and response shapes | Built (Week 1) |
-| Checker | `app/checker.py` | HTTP check with timeout and error handling; stores a result | Built (Week 1) |
+| Checker | `app/checker.py` | HTTP and ping checks with timeout and error handling; stores a result | Built (Weeks 1 and 3) |
 | Scheduler | `app/scheduler.py` | Runs checks in the background per target interval; follows target add, edit and delete | Built (Week 2) |
 | Threshold evaluator | `app/evaluator.py` | Compares latency to thresholds and creates events on state change | Built (Week 2) |
-| Dashboard | planned | Status, history chart, forms, events, report export | Week 3 |
+| Dashboard | `app/static/` | Status, history chart, forms, events, report export | Built (Week 3) |
 
 ### Check flow
 

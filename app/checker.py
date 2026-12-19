@@ -28,7 +28,7 @@ DEADLINE_GRACE_SECONDS = 1.0
 
 # Identifies the monitor to the sites it checks. Some servers reject requests that carry
 # a generic library name, which would be reported as a false outage.
-USER_AGENT = "NetworkQualityMonitor/1.0 (+https://github.com/L1S24BSSE0071/Network-Quality-Monitoring-System)"
+USER_AGENT = "NetworkQualityMonitor/1.0 (+https://github.com/L1S24BSSE0071/network-quality-monitoring-system)"
 
 # Check types that can actually be run.
 SUPPORTED_CHECK_TYPES = {"http", "ping"}
