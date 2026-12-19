@@ -1,4 +1,6 @@
 """API endpoints for managing monitoring targets, check history, events and summaries."""
+import csv
+import io
 from datetime import timedelta
 from typing import Annotated, Optional
 
@@ -265,6 +267,44 @@ def list_target_summaries(
         total, up, avg_lat = agg_by_target.get(row[0], (0, 0, None))
         summaries.append(_build_summary(row, total, up, avg_lat))
     return summaries
+
+
+def _csv_safe(value):
+    """Neutralise spreadsheet formula injection in user-supplied text cells."""
+    text = "" if value is None else str(value)
+    if text[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + text
+    return text
+
+
+@router.get("/report.csv", response_class=Response)
+def download_csv_report(hours: HoursWindow = None, db: Session = Depends(get_db)):
+    """Download a CSV report: one row per target with uptime and latency summary."""
+    summaries = list_target_summaries(hours=hours, db=db)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow([
+        "target_id", "name", "host_or_url", "check_type", "enabled", "status",
+        "uptime_pct", "avg_latency_ms", "total_checks", "failed_checks",
+        "last_checked_at", "last_latency_ms", "last_http_status", "last_error_message",
+    ])
+    for s in summaries:
+        writer.writerow([
+            s.target_id, _csv_safe(s.name), _csv_safe(s.host_or_url), s.check_type,
+            str(s.enabled).lower(), s.status,
+            "" if s.uptime_pct is None else s.uptime_pct,
+            "" if s.avg_latency_ms is None else s.avg_latency_ms,
+            s.total_checks, s.failed_checks,
+            "" if s.last_checked_at is None else s.last_checked_at.isoformat(),
+            "" if s.last_latency_ms is None else s.last_latency_ms,
+            "" if s.last_http_status is None else s.last_http_status,
+            _csv_safe(s.last_error_message),
+        ])
+    return Response(
+        content=buffer.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="network-quality-report.csv"'},
+    )
 
 
 @router.get("/{target_id}", response_model=TargetRead)

@@ -432,3 +432,19 @@ body {
 .footer-links a:hover {
   text-decoration: underline;
 }
+
+/* Dashboard completion: form, filter, chart, events */
+.alert-warning { background-color: var(--warning-bg); color: var(--warning-fg); border: 1px solid var(--warning-border); }
+.btn-primary { background-color: var(--navy); color: #fff; border: 1px solid var(--navy); }
+.btn-small { padding: 4px 8px; font-size: 12px; }
+.row-actions { white-space: nowrap; }
+.row-actions .btn + .btn { margin-left: 4px; }
+.target-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
+.target-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; }
+.target-form input, .target-form select, .filter-label select { padding: 8px; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+.form-check { flex-direction: row !important; align-items: center; }
+.form-actions { display: flex; gap: 8px; }
+.form-error { grid-column: 1 / -1; color: var(--critical-fg); margin: 0; }
+.filter-label { font-size: 13px; font-weight: 500; display: flex; gap: 6px; align-items: center; }
+#latency-chart { width: 100%; display: block; }
+.panel { margin-bottom: 16px; }

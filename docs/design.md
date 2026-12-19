@@ -12,10 +12,10 @@ flowchart LR
     Target[("Monitored website or server")]
 
     subgraph App["FastAPI application"]
-        Dashboard["Dashboard (HTML, CSS, JavaScript, Chart.js)"]
+        Dashboard["Dashboard (HTML, CSS, JavaScript, canvas chart)"]
         API["REST API (routers)"]
         Scheduler["Scheduler (APScheduler)"]
-        Checker["Checker (httpx)"]
+        Checker["Checker (httpx + OS ping)"]
         Evaluator["Threshold evaluator"]
     end
 

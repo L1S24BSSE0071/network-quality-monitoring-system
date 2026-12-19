@@ -2,7 +2,7 @@
 
 A small monitoring system that checks whether chosen websites and servers are reachable, records how fast they respond, and raises warning, critical and recovery events when configurable thresholds are crossed. Built with Python, FastAPI and SQLite.
 
-> **Status: Week 2 complete (automatic checks and alerting).** Targets are checked automatically in the background, latency thresholds (`warning`, `critical`, `recovered`) are evaluated on every check, state-change events are logged, and API endpoints expose check history, event logs and uptime summaries. The browser dashboard comes in Week 3.
+> **Status: complete.** Automatic HTTP and ping checks, threshold alerting with an event log, a browser dashboard (target management, status filter, latency history chart, alert banner, CSV export), and a full test suite (212 tests).
 
 ## Authorization and scope
 
@@ -18,8 +18,10 @@ Only your own systems and publicly available websites should be monitored. Every
 | Scheduled background checks at each target's own interval | Done |
 | Warning / critical / recovery events | Done |
 | Uptime, history and summary endpoints | Done |
-| Web dashboard with latency chart | Week 3 |
-| CSV report export | Week 3 |
+| Web dashboard with latency chart | Done |
+| Ping check | Done |
+| Status filter and in-app alert banner | Done |
+| CSV report export | Done |
 
 ## Requirements
 
@@ -51,6 +53,10 @@ python -m uvicorn app.main:app --reload
 
 The SQLite database file `monitoring.db` is created automatically in the project folder.
 
+## Dashboard
+
+Open http://127.0.0.1:8000/ in a browser. From there you can add, edit and delete targets, run a check on demand, filter by status, view the latency history chart (1 hour to 30 days) with warning/critical lines, read the event log, see an alert banner when a target is warning or critical, and export the CSV report. The page refreshes itself every 15 seconds.
+
 ## Scheduled checking
 
 When the server starts, every enabled target is checked in the background at its own `interval_seconds`, and each result is stored in `check_results`. The first check runs immediately.
@@ -58,7 +64,7 @@ When the server starts, every enabled target is checked in the background at its
 - Adding, enabling, disabling or deleting a target, or editing its URL, check type or interval, updates the schedule straight away; renaming a target or changing its latency thresholds does not restart the schedule.
 - Checks never overlap for the same target and run in separate threads, so a slow target does not block the API or other targets.
 - A failing target cannot stop the scheduler; the failure is stored as a result with an error message.
-- Targets with an unsupported check type (ping) are not scheduled.
+- Ping targets use the operating system's `ping` command (one echo request); if the OS blocks it, the failure is stored with a clear message.
 
 ## Configuration
 
@@ -81,6 +87,7 @@ When the server starts, every enabled target is checked in the background at its
 | GET | `/targets/{id}/results?limit=50&hours=24` | Stored check results, newest first (optional `hours` window) |
 | GET | `/targets/{id}/events?limit=50&severity=critical` | State-change events for one target, newest first |
 | GET | `/events?limit=50&severity=critical&target_id=1` | State-change events across all targets, newest first |
+| GET | `/targets/report.csv?hours=24` | Download a CSV report (uptime, average latency, failures per target) |
 | GET | `/health` | Confirm the API is running |
 
 ### Target fields
@@ -89,7 +96,7 @@ When the server starts, every enabled target is checked in the background at its
 |-------|---------|------|
 | `name` | required | Not blank, up to 100 characters |
 | `host_or_url` | required | HTTP: `http://` or `https://` URL without a user name or password. Ping: host name or IP address. International and trailing-dot names are accepted; digits-only values must be a real IPv4 address |
-| `check_type` | `http` | `http` or `ping` (ping is not implemented yet) |
+| `check_type` | `http` | `http` or `ping` |
 | `interval_seconds` | 60 | 10 to 3600 |
 | `warning_ms` | 500 | Greater than 0 and lower than `critical_ms` |
 | `critical_ms` | 1000 | Greater than `warning_ms` |
@@ -140,7 +147,8 @@ app/
   models.py        Database tables (targets, check_results, events)
   schemas.py       Input validation rules and response shapes
   errors.py        Readable validation error messages
-  checker.py       HTTP check and result storage
+  checker.py       HTTP and ping checks and result storage
+  static/          Browser dashboard (HTML, CSS, JavaScript)
   evaluator.py     Threshold evaluation, state-change events and uptime calculation
   scheduler.py     Background scheduler (APScheduler)
   routers/
@@ -160,9 +168,12 @@ requirements.txt   Pinned dependencies
 - [System design and diagrams](docs/design.md)
 - [Week 1 review notes](docs/week1-review.md)
 - [Week 2 review notes](docs/week2-review.md)
+- [Final report](docs/final-report.md)
+- [Demo script](docs/demo-script.md)
 
 ## Known limitations
 
-- Ping checks are not implemented yet; a ping target returns HTTP 501 when checked.
+- Ping uses the OS `ping` command; some restricted environments block echo requests, which is reported as a stored failure with a clear message.
+- The latency chart is drawn with plain canvas (no chart library), so it stays dependency-free and works offline.
 - A refused connection can take about 3 seconds to report on Windows because the operating system retries.
 - SQLite is intended for a prototype, not heavy production load.

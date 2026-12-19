@@ -1,5 +1,8 @@
 """Performs checks against targets and stores the results."""
 import logging
+import platform
+import re
+import subprocess
 import socket
 import ssl
 import threading
@@ -25,10 +28,10 @@ DEADLINE_GRACE_SECONDS = 1.0
 
 # Identifies the monitor to the sites it checks. Some servers reject requests that carry
 # a generic library name, which would be reported as a false outage.
-USER_AGENT = "NetworkQualityMonitor/0.1 (+https://github.com/L1S24BSSE0071/Network-Quality-Monitoring-System)"
+USER_AGENT = "NetworkQualityMonitor/1.0 (+https://github.com/L1S24BSSE0071/Network-Quality-Monitoring-System)"
 
-# Check types that can actually be run. Ping is added later if time allows.
-SUPPORTED_CHECK_TYPES = {"http"}
+# Check types that can actually be run.
+SUPPORTED_CHECK_TYPES = {"http", "ping"}
 
 # Loading the CA certificates takes several hundred milliseconds, so it is done once
 # and shared by every check instead of once per check. SSL contexts are thread-safe.
@@ -181,6 +184,63 @@ def perform_http_check(
     return box["outcome"]
 
 
+_PING_TIME_RE = re.compile(r"time[=<]\s*([0-9]+(?:\.[0-9]+)?)\s*ms", re.IGNORECASE)
+
+
+def _ping_command(host: str, timeout_seconds: float) -> list:
+    """One echo request, with the OS-specific count/timeout flags."""
+    system = platform.system().lower()
+    if system == "windows":
+        return ["ping", "-n", "1", "-w", str(max(1, int(timeout_seconds * 1000))), host]
+    if system == "darwin":
+        return ["ping", "-c", "1", "-W", str(max(1, int(timeout_seconds * 1000))), host]
+    return ["ping", "-c", "1", "-W", str(max(1, int(timeout_seconds))), host]
+
+
+def perform_ping_check(
+    host: str,
+    timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+    runner=None,
+) -> CheckOutcome:
+    """Ping a host once and measure the round-trip time.
+
+    Uses the operating system's ping command (no raw sockets, so no admin
+    rights needed). Never raises: failures come back as is_up=False with a
+    readable error. `runner` is only used by tests.
+    """
+    run = runner or subprocess.run
+    try:
+        completed = run(
+            _ping_command(host, timeout_seconds),
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds + DEADLINE_GRACE_SECONDS,
+        )
+    except FileNotFoundError:
+        return CheckOutcome(is_up=False, error_message="ping command not available on this system")
+    except subprocess.TimeoutExpired:
+        return CheckOutcome(is_up=False, error_message=f"Timed out after {timeout_seconds:g} seconds")
+    except Exception as exc:  # last resort so a check can never crash the caller
+        return CheckOutcome(is_up=False, error_message=f"Unexpected error: {type(exc).__name__}: {exc}"[:500])
+    output = f"{completed.stdout or ''}\n{completed.stderr or ''}"
+    match = _PING_TIME_RE.search(output)
+    if completed.returncode == 0 and match:
+        return CheckOutcome(is_up=True, latency_ms=round(float(match.group(1)), 2))
+    lowered = output.lower()
+    if "unknown host" in lowered or "could not find host" in lowered or "name or service not known" in lowered or "cannot resolve" in lowered:
+        return CheckOutcome(is_up=False, error_message="DNS lookup failed (host name could not be resolved)")
+    if "operation not permitted" in lowered or "permission denied" in lowered:
+        return CheckOutcome(is_up=False, error_message="Ping is not permitted on this system (OS blocked the echo request)")
+    if "unreachable" in lowered:
+        return CheckOutcome(is_up=False, error_message="Destination host unreachable")
+    if "timed out" in lowered or "100% packet loss" in lowered or "100.0% packet loss" in lowered:
+        return CheckOutcome(is_up=False, error_message=f"Timed out after {timeout_seconds:g} seconds")
+    if completed.returncode == 0:
+        # Some systems report success without a parseable time (e.g. time<1ms variants).
+        return CheckOutcome(is_up=True, latency_ms=0.0)
+    return CheckOutcome(is_up=False, error_message="Ping failed (no reply)")
+
+
 def run_check_and_store(
     db: Session, target: Target, *, require_enabled: bool = False
 ) -> Optional[CheckResult]:
@@ -199,7 +259,7 @@ def run_check_and_store(
     if db.identity_map:
         db.expunge_all()  # detach ORM objects before rollback so their attributes are not expired
     db.rollback()
-    outcome = perform_http_check(url)
+    outcome = perform_ping_check(url) if check_type == "ping" else perform_http_check(url)
     db.connection().exec_driver_sql("BEGIN IMMEDIATE")
     try:
         row = db.execute(_POST_CHECK_TARGET_QUERY, {"target_id": target_id}).one_or_none()

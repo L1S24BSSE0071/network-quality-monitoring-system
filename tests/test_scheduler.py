@@ -47,11 +47,11 @@ def test_enabled_http_target_is_scheduled_and_checked_immediately(client, make_t
     assert wait_for(lambda: result_count(client, target["id"]) == 1)
 
 
-def test_disabled_and_ping_targets_are_not_scheduled(client, make_target, running_scheduler):
+def test_disabled_targets_are_not_scheduled_but_ping_targets_are(client, make_target, running_scheduler):
     disabled = make_target(enabled=False)
-    ping = make_target(enabled=True, host_or_url="8.8.8.8", check_type="ping")
+    ping = make_target(enabled=True, host_or_url="8.8.8.8", check_type="ping", interval_seconds=3600)
     assert f"target-{disabled['id']}" not in job_ids()
-    assert f"target-{ping['id']}" not in job_ids()
+    assert wait_for(lambda: f"target-{ping['id']}" in job_ids())
 
 
 def test_disable_enable_and_delete_update_the_schedule(client, make_target, running_scheduler):

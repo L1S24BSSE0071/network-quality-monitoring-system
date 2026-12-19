@@ -100,9 +100,16 @@ def test_failed_check_is_stored(client, make_target, monkeypatch):
     assert body["error_message"] == "DNS lookup failed"
 
 
-def test_ping_check_is_not_supported_yet(client, make_target):
+def test_ping_check_runs_and_stores_result(client, make_target, monkeypatch):
+    monkeypatch.setattr(
+        checker, "perform_ping_check",
+        lambda host, **kw: checker.CheckOutcome(is_up=True, latency_ms=9.5),
+    )
     target = make_target(host_or_url="8.8.8.8", check_type="ping")
-    assert client.post(f"/targets/{target['id']}/check").status_code == 501
+    response = client.post(f"/targets/{target['id']}/check")
+    assert response.status_code == 201
+    assert response.json()["is_up"] is True
+    assert response.json()["latency_ms"] == 9.5
 
 
 def test_results_are_newest_first_and_limited(client, make_target, monkeypatch):

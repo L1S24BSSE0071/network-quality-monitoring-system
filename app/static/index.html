@@ -31,6 +31,7 @@
 
   <main class="container main-content">
     <div id="api-error" class="alert-banner alert-critical" role="alert" hidden></div>
+    <div id="alert-banner" class="alert-banner alert-warning" role="alert" hidden></div>
 
     <section id="overview-cards" class="kpi-grid" aria-label="System status overview">
       <article class="kpi-card">
@@ -55,12 +56,51 @@
       </article>
     </section>
 
+
+    <section id="target-form-section" class="panel" aria-labelledby="target-form-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="target-form-heading" class="panel-title">Add Target</h2>
+          <p class="panel-subtitle">Monitor a website (HTTP) or a host (ping). Only your own systems and public websites.</p>
+        </div>
+        <a class="btn btn-secondary" href="/targets/report.csv" download>Export CSV report</a>
+      </div>
+      <form id="target-form" class="target-form" novalidate>
+        <label>Name <input id="form-name" name="name" required maxlength="100" placeholder="Example site"></label>
+        <label>Host / URL <input id="form-host" name="host_or_url" required maxlength="2048" placeholder="https://example.com"></label>
+        <label>Check type
+          <select id="form-type" name="check_type">
+            <option value="http">HTTP</option>
+            <option value="ping">Ping</option>
+          </select>
+        </label>
+        <label>Interval (seconds) <input id="form-interval" name="interval_seconds" type="number" min="10" max="3600" value="60" required></label>
+        <label>Warning (ms) <input id="form-warning" name="warning_ms" type="number" min="1" value="500" required></label>
+        <label>Critical (ms) <input id="form-critical" name="critical_ms" type="number" min="1" value="1000" required></label>
+        <label class="form-check"><input id="form-enabled" name="enabled" type="checkbox" checked> Enabled</label>
+        <div class="form-actions">
+          <button id="form-submit" type="submit" class="btn btn-primary">Add target</button>
+          <button id="form-cancel" type="button" class="btn btn-secondary" hidden>Cancel edit</button>
+        </div>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+      </form>
+    </section>
+
     <section id="targets-section" class="panel" aria-labelledby="targets-heading">
       <div class="panel-header">
         <div>
           <h2 id="targets-heading" class="panel-title">Monitored Targets</h2>
           <p class="panel-subtitle">Targets loaded from the monitoring API and their latest status.</p>
         </div>
+        <label class="filter-label">Status
+          <select id="status-filter">
+            <option value="all">All</option>
+            <option value="normal">Normal</option>
+            <option value="warning">Warning</option>
+            <option value="critical">Critical</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </label>
         <span id="targets-count-label" class="badge badge-neutral">0 targets</span>
       </div>
 
@@ -87,9 +127,50 @@
               <th scope="col">Interval</th>
               <th scope="col">Thresholds</th>
               <th scope="col">Schedule</th>
+              <th scope="col">Last check</th>
+              <th scope="col">Latency</th>
+              <th scope="col">Uptime</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody id="targets-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="detail-section" class="panel" aria-labelledby="detail-heading" hidden>
+      <div class="panel-header">
+        <div>
+          <h2 id="detail-heading" class="panel-title">Latency History</h2>
+          <p id="detail-subtitle" class="panel-subtitle"></p>
+        </div>
+        <label class="filter-label">Range
+          <select id="range-select">
+            <option value="1">Last hour</option>
+            <option value="24" selected>Last 24 hours</option>
+            <option value="168">Last 7 days</option>
+            <option value="720">Last 30 days</option>
+          </select>
+        </label>
+      </div>
+      <canvas id="latency-chart" height="220" aria-label="Latency history chart"></canvas>
+      <p id="chart-empty" class="state-text" hidden>No check results in this range yet.</p>
+    </section>
+
+    <section id="events-section" class="panel" aria-labelledby="events-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="events-heading" class="panel-title">Event Log</h2>
+          <p class="panel-subtitle">Warning, critical and recovery events, newest first.</p>
+        </div>
+      </div>
+      <div id="events-empty" class="state-box">
+        <p class="state-text">No events yet. Events appear when a target crosses a threshold or recovers.</p>
+      </div>
+      <div id="events-table-wrap" class="table-wrap" hidden>
+        <table class="targets-table">
+          <thead><tr><th scope="col">Time</th><th scope="col">Target</th><th scope="col">Severity</th><th scope="col">Message</th><th scope="col">Latency</th></tr></thead>
+          <tbody id="events-tbody"></tbody>
         </table>
       </div>
     </section>

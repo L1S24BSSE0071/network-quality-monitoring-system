@@ -42,7 +42,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Network Quality Monitoring System",
     description="Monitors availability and latency of user-added websites and servers.",
-    version="0.1.0",
+    version="1.0.0",
     lifespan=lifespan,
 )
 
